@@ -510,6 +510,8 @@ code.typing::after {
 .module-more-content {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 16px;
 }
@@ -523,14 +525,15 @@ code.typing::after {
     margin: 0;
     font-size: 1.1rem;
     color: var(--text-color);
-    white-space: nowrap;
 }
 .module-more-content p {
+    flex: 1 1 320px;
     font-size: 0.9rem;
     color: var(--text-muted);
     margin: 0;
     text-align: left;
 }
+.module-more-content p a { color: var(--primary-color-dark); }
 .module-more-content .button {
     flex-shrink: 0;
 }
@@ -763,6 +766,37 @@ code.typing::after {
     line-height: 1.5;
     color: #d4d4d4;
     white-space: pre;
+}
+
+.extension-base {
+    max-width: 720px;
+    margin: 0 auto 30px;
+}
+.extension-base > p {
+    font-size: 0.9rem;
+    text-align: center;
+    margin: 0 0 12px;
+}
+.extension-guide-link {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--primary-color);
+    text-decoration: none;
+}
+.extension-guide-link:hover {
+    text-decoration: underline;
+}
+
+/* Code right below the card text; the guide link at the bottom of the card */
+.extension-grid .extension-card > p { flex: none; }
+.extension-grid .extension-guide-link { margin-top: auto; padding-top: 12px; }
+
+/* Narrow screens: keep #use-cases and #extensibility inside the viewport */
+@media (max-width: 768px) {
+    .arch-layer { box-sizing: border-box; max-width: 100%; }
+    .arch-stack, .code-pane, .extension-card { min-width: 0; }
+    .tabs { flex-wrap: wrap; }
 }
 
 /* --- Project Family Section --- */
@@ -1038,3 +1072,28 @@ footer {
 }
 .human-agent-plus { color: var(--text-color-light); font-size: 1.2rem; }
 .human-agent p { margin: 0 0 0 8px; font-weight: 600; color: var(--text-color); }
+
+/* --- Agent prompt --- */
+.agent-prompt { flex-basis: 100%; }
+.agent-prompt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.agent-prompt-header h3 { margin: 0; }
+.agent-prompt-text { white-space: pre-wrap; line-height: 1.6; }
+.agent-copy-btn {
+    flex-shrink: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: white;
+    color: var(--primary-color-dark);
+    cursor: pointer;
+}
+.agent-copy-btn:hover { border-color: var(--primary-color); }

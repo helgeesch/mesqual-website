@@ -1,29 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --------------- State ---------------
     const state = {
-        setup: 'pypsa',
-        pipeline: null,   // null = nudge state (no pipeline selected yet)
+        setup: 'synthetic',
+        pipeline: 'explore',
     };
 
     // --------------- Config ---------------
-    const docsBaseUrl = 'https://docs.mesqual.io/mesqual-package-documentation/api_reference/';
-    const docsSourceMap = {
-        fetch: 'datasets/',
-        heat: 'visualization/',
-        line: 'visualization/',
-        map: 'visualization/folium_viz_system/',
-    };
-    const previewScaleMap = {
-        fetch: 0.8,
-        heat: 0.45,
-        line: 0.8,
-        map: 0.65,
-    };
-    const fullscreenScaleMap = {
-        fetch: 1.0,
-        heat: 0.7,
-        line: 1.0,
-        map: 0.85,
+    // One entry per analysis tab: code/analyze/{key}.py, previews/{key}.html,
+    // the API reference page under docsBaseUrl and, if not the default, the iframe zoom.
+    const docsBaseUrl = 'https://docs.mesqual.io/api_reference/';
+    const defaultZoom = { preview: 0.8, fullscreen: 1.0 };
+    const pipelines = {
+        explore: { docs: 'datasets/#describe-a-dataset' },
+        fetch: { docs: 'datasets/' },
+        heat:  { docs: 'visualization/time_series_dashboard/', zoom: { preview: 0.45, fullscreen: 0.7 } },
+        line:  { docs: 'utils/pandas_utils/flatten_df/' },
+        map:   { docs: 'visualization/folium_viz_system/' },
     };
 
     // --------------- DOM refs ---------------
@@ -31,7 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const pipelineTabs    = document.getElementById('pipeline-tabs');
     const setupCodeEl     = document.getElementById('setup-code');
     const pipelineCodeEl  = document.getElementById('pipeline-code');
-    const previewPane     = document.getElementById('preview-pane');
     const previewSpinner  = document.getElementById('preview-spinner');
     const previewFrame    = document.getElementById('preview-frame');
     const docsLink        = document.getElementById('docs-source-link');
@@ -68,11 +59,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Step 3: Highlight remaining tokens
-        html = html.replace(/^(\s*)(@\w+)/gm, '$1<span class="decorator">$2</span>');
         html = html.replace(/\b(from|import|def|class|return|as|for|in|if|else|elif|while|try|except|finally|with|is|not|and|or|pass|break|continue|lambda|yield|True|False|None)\b/g,
             '<span class="keyword">$&</span>');
         html = html.replace(/\b([a-zA-Z_]\w*)\s*(?=\()/g, '<span class="function">$1</span>');
         html = html.replace(/\b(\d+\.?\d*)\b/g, '<span class="number">$&</span>');
+        // Decorators last, so the keyword step does not see the class attribute of their span
+        html = html.replace(/^(\s*)(@\w+)/gm, '$1<span class="decorator">$2</span>');
 
         // Step 4: Restore strings and comments
         html = html.replace(/###STRING_(\d+)###/g, (_, i) => `<span class="string">${strings[i]}</span>`);
@@ -159,54 +151,45 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // --------------- Setup Code (always instant) ---------------
-    async function loadSetupCode() {
-        const path = `code/${state.setup}/a_study_setup.py`;
+    // --------------- Code loading ---------------
+    // Highlighted code of a snippet file, or a highlighted comment if it fails to load.
+    async function loadCodeHtml(path) {
         try {
-            const code = await fetch(path).then(r => r.ok ? r.text() : `# File not found: ${path}`);
-            setupCodeEl.innerHTML = betterHighlight(code);
+            const r = await fetch(path);
+            return betterHighlight(r.ok ? await r.text() : `# File not found: ${path}`);
         } catch (_) {
-            setupCodeEl.textContent = '# Error loading file.';
+            return betterHighlight(`# Error loading ${path}`);
         }
     }
 
-    // --------------- Pipeline Code ---------------
-    async function loadPipelineCode(animate) {
-        if (!state.pipeline) return;
-        const path = `code/${state.setup}/${state.pipeline}.py`;
-        try {
-            const code = await fetch(path).then(r => r.ok ? r.text() : `# File not found: ${path}`);
-            const html = betterHighlight(code);
-            if (animate) {
-                await typewriteHTML(pipelineCodeEl, html, 1000);
-            } else {
-                cancelTypewriter();
-                pipelineCodeEl.classList.remove('typing');
-                pipelineCodeEl.innerHTML = html;
-            }
-        } catch (_) {
+    // Setup code (always instant)
+    async function loadSetupCode() {
+        setupCodeEl.innerHTML = await loadCodeHtml(`code/setup/${state.setup}.py`);
+    }
+
+    async function writePipelineCode(html, animate) {
+        if (animate) {
+            await typewriteHTML(pipelineCodeEl, html, 1000);
+        } else {
             cancelTypewriter();
             pipelineCodeEl.classList.remove('typing');
-            pipelineCodeEl.textContent = '# Error loading file.';
+            pipelineCodeEl.innerHTML = html;
         }
     }
 
     // --------------- Preview (lazy) ---------------
-    let previewDelayTimer = null;
-
     function showPreviewSpinner() {
-        previewPane.classList.remove('collapsed');
         previewSpinner.classList.add('active');
         previewFrame.classList.remove('loaded');
     }
 
-    function loadPreviewIframe() {
-        if (!state.pipeline) return;
-        const scale = previewScaleMap[state.pipeline] || 0.5;
-        previewFrame.style.transform = `scale(${scale})`;
-        previewFrame.style.width  = `${100 / scale}%`;
-        previewFrame.style.height = `${100 / scale}%`;
-        previewFrame.src = `previews/${state.pipeline}.html`;
+    // Load the preview of the current pipeline into an iframe, zoomed for 'preview' or 'fullscreen'
+    function showPreviewIn(frame, kind) {
+        const scale = (pipelines[state.pipeline].zoom || defaultZoom)[kind];
+        frame.style.transform = `scale(${scale})`;
+        frame.style.width  = `${100 / scale}%`;
+        frame.style.height = `${100 / scale}%`;
+        frame.src = `previews/${state.pipeline}.html`;
     }
 
     previewFrame.addEventListener('load', () => {
@@ -218,8 +201,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --------------- Source links ---------------
     function updateSourceLinks() {
-        if (docsLink && state.pipeline && docsSourceMap[state.pipeline]) {
-            docsLink.href = docsBaseUrl + docsSourceMap[state.pipeline];
+        if (docsLink) {
+            docsLink.href = docsBaseUrl + pipelines[state.pipeline].docs;
         }
     }
 
@@ -241,48 +224,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
         state.setup = next;
         loadSetupCode();
-
-        // Right pane updates instantly (showing the code stays the same)
-        if (state.pipeline) {
-            loadPipelineCode(false);
-        }
-        // Preview stays unchanged — same output regardless of platform
+        // The analysis pane keeps its code and preview (flag names of the synthetic platform)
         updateActiveTabs();
     });
 
-    // --------------- Event: Pipeline tab (typewriter → then preview) ---------------
-    pipelineTabs.addEventListener('click', async (e) => {
+    // --------------- Show the current pipeline: code (typed if animate), then spinner and preview ---------------
+    // Each call gets an id. After each wait, and in the timer, a call stops if a newer call has started.
+    let showId = 0;
+
+    async function showPipeline(animate) {
+        const id = ++showId;
+        updateSourceLinks();
+        updateActiveTabs();
+
+        const html = await loadCodeHtml(`code/analyze/${state.pipeline}.py`);
+        if (id !== showId) return;
+        await writePipelineCode(html, animate);
+        if (id !== showId) return;
+
+        // Show the spinner, then load the iframe after a brief pause
+        showPreviewSpinner();
+        setTimeout(() => {
+            if (id !== showId) return;
+            showPreviewIn(previewFrame, 'preview');
+        }, 400);
+    }
+
+    // --------------- Event: Pipeline tab ---------------
+    pipelineTabs.addEventListener('click', (e) => {
         if (e.target.tagName !== 'BUTTON' || !e.target.dataset.pipeline) return;
         const next = e.target.dataset.pipeline;
         if (next === state.pipeline) return;
 
         state.pipeline = next;
-        updateSourceLinks();
-        updateActiveTabs();
-
-        // Cancel any pending preview load from previous tab switch
-        if (previewDelayTimer) { clearTimeout(previewDelayTimer); previewDelayTimer = null; }
-
-        // Typewrite the code first
-        await loadPipelineCode(true);
-
-        // Show preview pane with spinner, then load iframe after a brief pause
-        showPreviewSpinner();
-        previewDelayTimer = setTimeout(() => {
-            loadPreviewIframe();
-            previewDelayTimer = null;
-        }, 400);
+        showPipeline(true);
     });
 
     // --------------- Fullscreen ---------------
     function openFullscreen() {
-        if (!state.pipeline || !fullscreenOverlay) return;
-        // Apply per-pipeline zoom to fullscreen iframe
-        const scale = fullscreenScaleMap[state.pipeline] || 1.0;
-        fullscreenFrame.style.transform = `scale(${scale})`;
-        fullscreenFrame.style.width  = `${100 / scale}%`;
-        fullscreenFrame.style.height = `${100 / scale}%`;
-        fullscreenFrame.src = `previews/${state.pipeline}.html`;
+        if (!fullscreenOverlay) return;
+        showPreviewIn(fullscreenFrame, 'fullscreen');
         fullscreenOverlay.classList.add('active');
         document.body.style.overflow = 'hidden';
     }
@@ -302,34 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // --------------- Nudge (initial right-pane state) ---------------
-    function showNudge() {
-        const nudgeHtml = '<span class="comment"># Select a use case \u2191</span>';
-        typewriteHTML(pipelineCodeEl, nudgeHtml, 1200);
-    }
-
-    // --------------- Initial Load ---------------
+    // --------------- Initial Load: default tabs, code without typewriter ---------------
     loadSetupCode();
-    previewPane.classList.add('collapsed');
-    updateActiveTabs();
+    showPipeline(false);
 
-    // Trigger nudge when code viewer scrolls into view
-    const codeViewer = document.querySelector('.code-viewer-container');
-    if (codeViewer) {
-        const observer = new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-                if (entry.isIntersecting && !state.pipeline) {
-                    showNudge();
-                    observer.disconnect();
-                    break;
-                }
-            }
-        }, { threshold: 0.3 });
-        observer.observe(codeViewer);
-    }
-
-    // --------------- Extension card syntax highlighting ---------------
-    document.querySelectorAll('.extension-code pre code').forEach(el => {
-        el.innerHTML = betterHighlight(el.textContent);
+    // --------------- Extension cards: load code/extend/*.py, then highlight ---------------
+    document.querySelectorAll('.extension-code pre code[data-src]').forEach(async (el) => {
+        el.innerHTML = await loadCodeHtml(el.dataset.src);
     });
 });

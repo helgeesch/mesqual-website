@@ -63,7 +63,8 @@
                                 <span class="pane-label-subtitle">Feed it with scenarios from any platform interface</span>
                             </div>
                             <div class="tabs" id="setup-tabs">
-                                <button class="tab-button active" data-setup="pypsa">PyPSA</button>
+                                <button class="tab-button active" data-setup="synthetic">mesqual.testing</button>
+                                <button class="tab-button" data-setup="pypsa">PyPSA</button>
                                 <button class="tab-button" data-setup="plexos">Plexos</button>
                                 <!-- Add more setup tabs here -->
                             </div>
@@ -75,10 +76,11 @@
                         <div class="code-pane">
                             <div class="pane-label">
                                 <span class="pane-label-title">&#9313; Analyze with MESQUAL</span>
-                                <span class="pane-label-subtitle">Same API and modules across all platforms &mdash; only the setup flags change</span>
+                                <span class="pane-label-subtitle">Same API on every platform: only the setup and the flag names change</span>
                             </div>
                             <div class="tabs" id="pipeline-tabs">
-                                <button class="tab-button active" data-pipeline="fetch">Fetch</button>
+                                <button class="tab-button active" data-pipeline="explore">Explore</button>
+                                <button class="tab-button" data-pipeline="fetch">Fetch</button>
                                 <button class="tab-button" data-pipeline="heat">Heatmap</button>
                                 <button class="tab-button" data-pipeline="line">Line Chart</button>
                                 <button class="tab-button" data-pipeline="map">Map</button>
@@ -94,7 +96,7 @@
                         </div>
                     </div>
                     <!-- Preview Pane -->
-                    <div class="preview-pane collapsed" id="preview-pane">
+                    <div class="preview-pane" id="preview-pane">
                         <div class="preview-header">
                             <span class="preview-label">Output Preview</span>
                             <button id="fullscreen-btn" class="preview-expand-btn" title="Fullscreen preview">
@@ -132,7 +134,32 @@
                         <p>For Claude Code, add the <code>--claude</code> flag:</p>
                         <pre class="agent-cmd"><code>python -m mesqual.skills install . --claude</code></pre>
                     </div>
+                    <div class="agent-step agent-prompt">
+                        <div class="agent-prompt-header">
+                            <h3>Or give your agent this prompt</h3>
+                            <button type="button" class="agent-copy-btn" id="agent-prompt-copy" aria-live="polite">Copy</button>
+                        </div>
+                        <pre class="agent-cmd agent-prompt-text" id="agent-prompt-text"><code>Set up mesqual (https://docs.mesqual.io) in this project:
+1. Install the Python package `mesqual` into the project's environment. If the project has none, create one first (for example `uv init` and `uv add mesqual`, or a venv and `pip install mesqual`).
+2. In the project root, run `python -m mesqual.skills install .` with the Python of that environment (with uv: `uv run python -m mesqual.skills install .`). If you are Claude Code, add `--claude`.
+3. Read the installed mesqual-study skill (its SKILL.md) and https://docs.mesqual.io/llms.txt before you work with a study.</code></pre>
+                    </div>
                 </div>
+                <script>
+                    var agentCopyTimer;
+                    document.getElementById('agent-prompt-copy').addEventListener('click', function () {
+                        var button = this;
+                        var pre = document.getElementById('agent-prompt-text');
+                        function done(label) {
+                            button.textContent = label;
+                            clearTimeout(agentCopyTimer);
+                            agentCopyTimer = setTimeout(function () { button.textContent = 'Copy'; }, 2000);
+                        }
+                        window.getSelection().selectAllChildren(pre);
+                        (navigator.clipboard ? navigator.clipboard.writeText(pre.innerText) : Promise.reject())
+                            .then(function () { done('Copied'); }, function () { done('Text selected'); });
+                    });
+                </script>
                 <p class="agent-link"><a href="https://docs.mesqual.io/use-with-agents/" target="_blank" rel="noopener noreferrer">Read the guide: use mesqual with agents</a></p>
             </div>
         </section>
@@ -141,7 +168,7 @@
             <div class="container">
                 <div class="section-header">
                     <h2>Modules and Data Classes</h2>
-                    <p>MESQUAL gives you atomic building blocks that enable you to build up intuitive representations of real-world energy assets with expressive notation.</p>
+                    <p>mesqual gives you atomic building blocks that enable you to build up intuitive representations of real-world energy assets with expressive notation.</p>
                 </div>
                 <div class="modules-grid">
                     <div class="module-card">
@@ -154,101 +181,155 @@
                             <br>
                             <code>.scen</code>
                             <code>.comp</code>
-                            <br>
                             <code>.scen_comp</code>
+                            <br>
+                            <code>.describe_study()</code>
                         </div>
-                        <p>Central orchestrator with three-tier <code>DatasetCollection</code> access: scenarios, comparisons, and unified views.</p>
+                        <p>The scenarios and the comparisons of a study, each as a collection with one <code>fetch</code> interface.</p>
                         <div class="module-links">
-                            <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/study_manager.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                            <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/study_manager/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/study_manager.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/study_manager/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
                         </div>
                     </div>
                     <div class="module-card">
-                    <div class="module-header">
-                        <i data-lucide="database"></i>
-                        <h3>Datasets &amp; Interpreters</h3>
-                    </div>
-                    <div class="module-classes">
-                        <code>PlatformDataset</code>
-                        <code>DatasetMergeCollection</code>
-                        <code>DatasetConcatCollection</code>
-                    </div>
-                    <p>"Everything is a Dataset" &mdash; unified <code>.fetch(flag)</code> interface with pluggable, platform-agnostic interpreters.</p>
-                    <div class="module-links">
-                         <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/datasets/__init__.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                        <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/datasets/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
-                    </div>
-                    </div>
-                    <div class="module-card">
-                    <div class="module-header">
-                        <i data-lucide="zap"></i>
-                        <h3>Energy Data Handling</h3>
-                    </div>
-                    <div class="module-classes">
-                        <code>AreaBorderGeometryCalculator</code>
-                        <code>BorderFlowCalculator</code>
-                        <code>TradeBalanceCalculator</code>
-                    </div>
-                    <p>Energy-domain utilities for border visualizations, area accounting, trade balances, model mixing and much more.</p>
-                    <div class="module-links">
-                        <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/energy_data_handling/__init__.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                        <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/energy_data_handling/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
-                    </div>
+                        <div class="module-header">
+                            <i data-lucide="database"></i>
+                            <h3>Datasets</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>PlatformDataset</code>
+                            <code>DatasetConcatCollection</code>
+                            <code>DatasetComparison</code>
+                            <code>DatasetConfig</code>
+                        </div>
+                        <p>All share one <code>.fetch(flag)</code> interface: a scenario, a collection or a comparison returns the data of one flag. A platform dataset routes each flag to an interpreter.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/datasets/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/datasets/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
                     <div class="module-card">
-                    <div class="module-header">
-                        <i data-lucide="bar-chart-2"></i>
-                        <h3>Time Series Dashboards</h3>
-                    </div>
-                    <div class="module-classes">
-                        <code>TimeSeriesDashboardGenerator</code>
-                        <code>HTMLDashboard</code>
-                    </div>
-                    <p>Build faceted heatmap and line dashboards from MultiIndex DataFrames using Plotly.</p>
-                    <div class="module-links">
-                         <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/visualizations/__init__.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                        <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/visualization/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
-                    </div>
-                    </div>
-                    <div class="module-card">
-                    <div class="module-header">
-                        <i data-lucide="map"></i>
-                        <h3>Folium Viz System</h3>
-                    </div>
-                    <div class="module-classes">
-                        <code>AreaGenerator</code>
-                        <code>PropertyMapper</code>
-                        <code>FeatureResolver</code>
-                        <code>...</code>
-                    </div>
-                    <p>Create rich, interactive geospatial maps with KPI-driven styling and animated flows.</p>
-                    <div class="module-links">
-                         <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/visualizations/folium_viz_system/__init__.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                        <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/visualization/folium_viz_system/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
-                    </div>
+                        <div class="module-header">
+                            <i data-lucide="flag"></i>
+                            <h3>Flags &amp; Layers</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>ModelFlagSpec</code>
+                            <code>TimeSeriesFlagSpec</code>
+                            <code>AreaLayer</code>
+                            <code>BorderLayer</code>
+                        </div>
+                        <p>Flag specs, their dimensions and schemas, and area and border layers.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/flag/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/flag/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
                     <div class="module-card">
-                    <div class="module-header">
-                        <i data-lucide="calculator"></i>
-                        <h3>KPI Framework</h3>
+                        <div class="module-header">
+                            <i data-lucide="ruler"></i>
+                            <h3>Units</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>Units</code>
+                            <code>Units.MWh</code>
+                            <code>Units.EUR_per_MWh</code>
+                            <code>QuantityTypeEnum</code>
+                        </div>
+                        <p>Conversion and formatting of energy system units, and whether a value is summed or averaged when the time granularity changes.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/units.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/units/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
-                    <div class="module-classes">
-                        <code>FlagAggKPIBuilder</code>
-                        <code>KPICollection</code>
-                        <code>Aggregations</code>
+                    <div class="module-card">
+                        <div class="module-header">
+                            <i data-lucide="calculator"></i>
+                            <h3>KPI Framework</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>FlagAggKPIBuilder</code>
+                            <code>ComparisonKPIBuilder</code>
+                            <code>KPICollection</code>
+                            <code>Aggregations</code>
+                        </div>
+                        <p>One value per object and dataset, with the attributes of both. Define KPIs in bulk for all scenarios and comparisons, then filter, group and export them.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/kpis/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/kpis/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
-                    <p>Fluent builder API for defining, computing, and filtering KPIs across scenarios.</p>
-                    <div class="module-links">
-                        <a href="https://github.com/helgeesch/mesqual/blob/main/mesqual/kpis/__init__.py" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
-                        <a href="https://docs.mesqual.io/mesqual-package-documentation/api_reference/kpis/" target="_blank" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                    <div class="module-card">
+                        <div class="module-header">
+                            <i data-lucide="map"></i>
+                            <h3>Folium Viz System</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>KPICollectionMapVisualizer</code>
+                            <code>AreaGenerator</code>
+                            <code>LineGenerator</code>
+                            <code>PropertyMapper</code>
+                        </div>
+                        <p>Folium maps from model and KPI data.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/visualizations/folium_viz_system/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/visualization/folium_viz_system/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
+                    <div class="module-card">
+                        <div class="module-header">
+                            <i data-lucide="bar-chart-2"></i>
+                            <h3>Dashboards &amp; Tables</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>TimeSeriesDashboardGenerator</code>
+                            <code>HTMLDashboard</code>
+                            <code>HTMLTable</code>
+                        </div>
+                        <p>Figures, maps and interactive tables in one HTML file, and faceted heatmaps of time series.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/visualizations/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/visualization/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
+                    </div>
+                    <div class="module-card">
+                        <div class="module-header">
+                            <i data-lucide="zap"></i>
+                            <h3>Energy Data Handling</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>AreaPriceCalculator</code>
+                            <code>RegionalTradeBalanceCalculator</code>
+                            <code>AreaBorderGeometryCalculator</code>
+                            <code>TimeSeriesGranularityConverter</code>
+                        </div>
+                        <p>Tools for energy time series, network flows and areas.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/energy_data_handling/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/energy_data_handling/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
+                    </div>
+                    <div class="module-card">
+                        <div class="module-header">
+                            <i data-lucide="test-tube"></i>
+                            <h3>Synthetic Test Data</h3>
+                        </div>
+                        <div class="module-classes">
+                            <code>make_dummy_study</code>
+                            <code>DummyDataset</code>
+                        </div>
+                        <p>Synthetic scenarios for tests and examples. Runs offline, without an external platform package.</p>
+                        <div class="module-links">
+                            <a href="https://github.com/helgeesch/mesqual/blob/v2.0.0/src/mesqual/testing/__init__.py" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>View code</a>
+                            <a href="https://docs.mesqual.io/api_reference/testing/" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Docs</a>
+                        </div>
                     </div>
                     <div class="module-card module-card-more">
                         <div class="module-more-content">
                             <i data-lucide="ellipsis"></i>
                             <h3>And so many more</h3>
-                            <p>Utilities, custom aggregations, color systems, plotting helpers, data export tools, and a growing ecosystem of platform adapters.</p>
-                            <a href="https://docs.mesqual.io/mesqual-package-documentation/about_mesqual/" target="_blank" class="button button-primary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Explore the full API</a>
+                            <p>A <a href="https://docs.mesqual.io/api_reference/cache/" target="_blank" rel="noopener noreferrer">cache</a> for fetch results, <a href="https://docs.mesqual.io/api_reference/validation/" target="_blank" rel="noopener noreferrer">validation</a> of datasets, <a href="https://docs.mesqual.io/api_reference/layer_flags/" target="_blank" rel="noopener noreferrer">area and border aggregations</a>, pandas and plotly utilities, and platform packages for modeling tools.</p>
+                            <a href="https://docs.mesqual.io/architecture/#classes-and-modules" target="_blank" rel="noopener noreferrer" class="button button-primary button-small button-with-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>Explore the full API</a>
                         </div>
                     </div>
                 </div>
@@ -259,7 +340,7 @@
             <div class="container">
                 <div class="section-header">
                     <h2>Make It Yours</h2>
-                    <p>mesqual's layered architecture lets you leverage the full generic framework while freely adding study-specific logic &mdash; custom data sources, variables, KPIs, and visual themes.</p>
+                    <p>mesqual's layered architecture gives you the full generic framework and room for the logic of your study: your own model data, flags, areas and variables.</p>
                 </div>
 
                 <!-- Three-Tier Architecture Diagram -->
@@ -270,13 +351,12 @@
                                 <i data-lucide="flask-conical"></i>
                                 <strong>Your Study</strong>
                             </div>
-                            <p>Study-specific datasources, custom interpreters, variables, KPIs, color themes, merging fragmented simulations &mdash; anything specific to your analysis</p>
+                            <p>Your own model data, flags, areas and variables: anything specific to your analysis.</p>
                             <div class="arch-badges">
-                                <code>CustomRESShareInterpreter</code>
-                                <code>CustomExternalEntsoePriceData</code>
-                                <code>MyStudySpecificFoliumMap</code>
+                                <code>RegionModelInterpreter</code>
+                                <code>NodeNetPositionInterpreter</code>
+                                <code>AreaLayer('Region')</code>
                                 <code>...</code>
-<!--                                <code>my_colorscale</code>-->
                             </div>
                         </div>
                         <div class="arch-layer arch-platform">
@@ -284,7 +364,7 @@
                                 <i data-lucide="plug"></i>
                                 <strong>Platform Interface</strong>
                             </div>
-                            <p>Connect your modeling tool &mdash; or build your own adapter in a few lines</p>
+                            <p>Connect your modeling tool: <code>mesqual.testing</code>, or your own platform package.</p>
                             <div class="arch-badges">
                                 <code>mesqual.testing</code>
                                 <code>your platform package</code>
@@ -295,7 +375,7 @@
                                 <i data-lucide="box"></i>
                                 <strong>mesqual Core</strong>
                             </div>
-                            <p>Platform-agnostic foundation &mdash; StudyManager, KPIs, Visualizations, Utilities</p>
+                            <p>Platform-agnostic foundation: StudyManager, KPIs, Visualizations, Utilities</p>
                             <div class="arch-badges">
                                 <code>mesqual</code>
                             </div>
@@ -325,167 +405,81 @@
                     </div>
                 </div>
 
-                <!-- Extension Example Cards -->
+                <!-- Extension Example Cards: code from code/extend/, run by checks/run_snippets.py -->
                 <h3 class="extension-heading">Extend anything with a few lines of Python</h3>
+                <div class="extension-base">
+                    <p>Cards 1 to 5 run in order on the synthetic platform <code>mesqual.testing</code> and build on one study dataset:</p>
+                    <div class="extension-code">
+                        <pre><code data-src="code/extend/0_study_dataset.py"></code></pre>
+                    </div>
+                </div>
                 <div class="extension-grid">
                     <div class="extension-card">
                         <div class="extension-card-header">
-                            <i data-lucide="database"></i>
-                            <h4>Custom Data Sources</h4>
+                            <i data-lucide="table"></i>
+                            <h4>Add Model Data</h4>
                         </div>
-                        <p>Import external data alongside simulation results &mdash; ENTSO-E market data, weather feeds, or any DataFrame that is not included in the output of your simulation platform.</p>
+                        <p>Give the study its own objects. Here, regions: each a group of countries, with the union of their shapes.</p>
                         <div class="extension-code">
-                            <pre><code>class EntsoeHistPriceInterpreter(Interpreter):
-    accepted_flags = {'BZ.ETP.hist_price'}
-
-    def _fetch(self, flag, config):
-        parent = self.parent_dataset
-        idx = parent.fetch('BZ.Results.market_price').index
-        return load_historic_entsoe_data(idx)
-
-# study.scen.fetch('BZ.ETP.hist_price')  # now works!</code></pre>
+                            <pre><code data-src="code/extend/1_model_data.py"></code></pre>
                         </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/extend-a-platform-in-a-study/#add-model-data" target="_blank" rel="noopener noreferrer">Read the guide</a>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-card-header">
+                            <i data-lucide="replace"></i>
+                            <h4>Override a Platform Interpreter</h4>
+                        </div>
+                        <p>Change what the platform answers. The override reuses the platform code with <code>super()</code> and adds the region of each node.</p>
+                        <div class="extension-code">
+                            <pre><code data-src="code/extend/2_override.py"></code></pre>
+                        </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/extend-a-platform-in-a-study/#override-a-platform-interpreter" target="_blank" rel="noopener noreferrer">Read the guide</a>
+                    </div>
+                    <div class="extension-card">
+                        <div class="extension-card-header">
+                            <i data-lucide="layers"></i>
+                            <h4>Add an Area Layer</h4>
+                        </div>
+                        <p>One registration groups the nodes into regions. Every area flag of the platform then exists per region too.</p>
+                        <div class="extension-code">
+                            <pre><code data-src="code/extend/3_area_layer.py"></code></pre>
+                        </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/extend-a-platform-in-a-study/#add-an-area-layer" target="_blank" rel="noopener noreferrer">Read the guide</a>
                     </div>
                     <div class="extension-card">
                         <div class="extension-card-header">
                             <i data-lucide="sigma"></i>
-                            <h4>Custom Variables</h4>
+                            <h4>Compute a Custom Variable</h4>
                         </div>
-                        <p>Every study has unique formulas &mdash; compute RES shares, curtailment rates, or any derived metric your way.</p>
+                        <p>Every study has its own formulas. Here, the net position of each node: generation minus demand, from other flags.</p>
                         <div class="extension-code">
-                            <pre><code>class RESCurtailment(Interpreter):
-    accepted_flags = {'countries_t.res_curtailment'}
-
-    def _fetch(self, flag, config):
-        parent = self.parent_dataset
-        gen = parent.fetch('countries_t.res_gen')
-        avail = parent.fetch('generators_t.availability')
-        return avail - gen
-
-# study.scen.fetch('countries_t.res_curtailment')  # now works!</code></pre>
+                            <pre><code data-src="code/extend/4_variable.py"></code></pre>
                         </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/extend-a-platform-in-a-study/#compute-a-custom-variable" target="_blank" rel="noopener noreferrer">Read the guide</a>
                     </div>
                     <div class="extension-card">
                         <div class="extension-card-header">
-                            <i data-lucide="network"></i>
-                            <h4>Auto-Generate Border Models</h4>
+                            <i data-lucide="chart-line"></i>
+                            <h4>Use the New Flags in a Study</h4>
                         </div>
-                        <p>Detect area borders from granular topology &mdash; hundreds of individual transmission lines get grouped into clean border objects between countries or bidding zones.</p>
+                        <p>Build the study from the study dataset. The new flags work like every platform flag: fetch them for one scenario, all scenarios or the comparisons.</p>
                         <div class="extension-code">
-                            <pre><code># 500+ branches across 30 countries? No problem.
-gen = AreaBorderModelGenerator(
-    nodes, branches,
-    area_column='country',
-    node_from_col='bus0',
-    node_to_col='bus1',
-)
-borders = gen.generate_area_border_model()
-# → DataFrame: DE-FR, DE-PL, FR-ES, ...
-# with direction, opposite_border, sorted_border
-# and per-border branch membership</code></pre>
+                            <pre><code data-src="code/extend/5_study.py"></code></pre>
                         </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/extend-a-platform-in-a-study/#analyze-the-study" target="_blank" rel="noopener noreferrer">Read the guide</a>
                     </div>
                     <div class="extension-card">
                         <div class="extension-card-header">
-                            <i data-lucide="compass"></i>
-                            <h4>Auto-Compute Border Geometry</h4>
+                            <i data-lucide="plug"></i>
+                            <h4>Build a Platform Package</h4>
                         </div>
-                        <p>Borders know their area pairs, but need positions for visualization. Auto-compute line paths, midpoints, and angles from area geometries &mdash; ready for animated flow arrows.</p>
+                        <p>Connect your own modeling tool: a platform dataset that builds the source inventory of a run, an interpreter base and one interpreter per group of flags. A skeleton with the class names of the guide. The guide builds the full package for a toy tool.</p>
                         <div class="extension-code">
-                            <pre><code># Borders exist but have no spatial information yet
-geo_calc = AreaBorderGeometryCalculator(countries_gdf)
-borders = gen.enhance_with_geometry(borders, geo_calc)
-
-# Each border now carries:
-#   projection_point  → optimal arrow/label placement
-#   azimuth_angle     → directional angle for flow arrows
-#   geo_line_string   → LineString connecting the areas
-#   is_physical       → True if areas share a boundary
-
-# Plug directly into folviz.ArrowIconGenerator!</code></pre>
+                            <pre><code data-src="code/extend/6_platform_package.py"></code></pre>
                         </div>
+                        <a class="extension-guide-link" href="https://docs.mesqual.io/guides/build-a-platform-package/" target="_blank" rel="noopener noreferrer">Read the guide</a>
                     </div>
-                    <div class="extension-card">
-                        <div class="extension-card-header">
-                            <i data-lucide="globe"></i>
-                            <h4>Geo-Enrich Your Model</h4>
-                        </div>
-                        <p>Extend simulation models with external data &mdash; here, an existing country model gets extended with GeoJSON geometries for map visualizations.</p>
-                        <div class="extension-code">
-                            <pre><code>class CountriesInterpreter(PyPSAInterpreter):
-    accepted_flags = {'countries'}
-
-    def _fetch(self, flag, config):
-        countries = self.parent_dataset.fetch('countries')
-        gdf = gpd.GeoDataFrame(
-            countries,
-            geometry=[get_geo(c) for c in countries.index],
-        )
-        self.add_projection_point_column(gdf)
-        return gdf
-
-# study.scen.fetch('countries') → GeoDataFrame with shapes and projection_points</code></pre>
-                    </div>
-                        </div>
-                    <div class="extension-card">
-                        <div class="extension-card-header">
-                            <i data-lucide="braces"></i>
-                            <h4>Custom KPI Definition</h4>
-                        </div>
-                        <p>Define domain-specific KPIs &mdash; subclass, implement <code>compute_batch</code>, and the framework handles aggregation, comparison deltas, and collection management.</p>
-                        <div class="extension-code">
-                            <pre><code>class AnnualizedRESShare(kpis.CustomKPIDefinition):
-    def get_unit(self):
-        return Units.percent
-
-    def compute_batch(self, dataset, objects):
-        gen = dataset.fetch('countries_t.generation')
-        res = dataset.fetch('countries_t.res_generation')
-        return (res.sum() / gen.sum() * 100).to_dict()
-
-kpi_def = AnnualizedRESShare(kpi_flag='countries_t.annualized_res_gen')
-study.scen.add_kpis_from_definitions_to_all_child_datasets([kpi_def])</code></pre>
-                        </div>
-                    </div>
-<!--                    <div class="extension-card">-->
-<!--                        <div class="extension-card-header">-->
-<!--                            <i data-lucide="palette"></i>-->
-<!--                            <h4>Custom Visuals</h4>-->
-<!--                        </div>-->
-<!--                        <p>Tailor color palettes, map styles, and dashboard themes per study &mdash; all within the same visualization framework.</p>-->
-<!--                        <div class="extension-code">-->
-<!--                            <pre><code>price_colors = SegmentedContinuousColorscale(-->
-<!--    segments={-->
-<!--        (-50, 0):  'blues_r',-->
-<!--        (0, 80):   ['#2ecc71', '#f39c12'],-->
-<!--        (80, 200): ['#e74c3c', '#8e44ad'],-->
-<!--    }-->
-<!--)</code></pre>-->
-<!--                        </div>-->
-<!--                    </div>-->
-<!--                    <div class="extension-card">-->
-<!--                        <div class="extension-card-header">-->
-<!--                            <i data-lucide="layers"></i>-->
-<!--                            <h4>Multi-Layer KPI Maps</h4>-->
-<!--                        </div>-->
-<!--                        <p>Build layered Folium maps where each KPI type gets its own visual treatment &mdash; combine colored price areas, net-position shading, and animated flow arrows in switchable groups.</p>-->
-<!--                        <div class="extension-code">-->
-<!--                            <pre><code>class MyMap(folviz.CustomKPIGroupGenerator):-->
-<!--    def create_kpi_groups_with_names(self, source):-->
-<!--        groups = []-->
-<!--        for ds in source.scen.dataset_iterator:-->
-<!--            col = ds.kpi_collection-->
-<!--            prices = col.filter(flag='price')-->
-<!--            flows = col.filter(flag='net_flow')-->
-<!--            groups.append((f"{ds.name} Prices", prices + flows))-->
-<!--        return groups-->
-
-<!--    def get_generators_for_kpi(self, kpi):-->
-<!--        if 'price' in kpi.attributes.flag:-->
-<!--            return [self.area_gen, self.text_gen]-->
-<!--        return [self.arrow_gen]</code></pre>-->
-<!--                        </div>-->
-<!--                    </div>-->
                 </div>
             </div>
         </section>
